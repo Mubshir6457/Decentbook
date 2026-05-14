@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Descent Book Centre | VIP Pro</title>
+    <style>
+        :root {
+            --vip-dark: #1e272e; --vip-gold: #f1c40f; --vip-blue: #3d5af1; --card-bg: #ffffff;
+        }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background-color: #f0f2f5; margin: 0; padding: 0; }
+        header {
+            background: var(--vip-dark); color: white; padding: 10px; text-align: center;
+            position: sticky; top: 0; z-index: 1000; border-bottom: 2px solid var(--vip-gold);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        header h1 { margin: 0; font-size: 1.1rem; font-weight: 900; color: var(--vip-gold); }
+        .container { padding: 10px; padding-bottom: 80px; max-width: 450px; margin: auto; }
+        .add-item-card { 
+            background: var(--card-bg); padding: 12px; border-radius: 12px; margin-bottom: 15px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #ddd;
+        }
+        .add-item-card input { 
+            width: 100%; padding: 10px; margin-bottom: 8px; border-radius: 8px; 
+            border: 1px solid #ccc; box-sizing: border-box;
+        }
+        .add-btn { 
+            background: var(--vip-blue); color: white; border: none; width: 100%;
+            padding: 12px; border-radius: 8px; font-weight: bold;
+        }
+        .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .sec-btn { background: #fff; border: 1px solid #ddd; padding: 8px; border-radius: 8px; font-size: 0.75rem; font-weight: bold; }
+        
+        .data-row { 
+            background: var(--card-bg); border-radius: 12px; padding: 12px; margin-bottom: 15px;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px; 
+            border: 1px solid #eee; border-left: 5px solid var(--vip-gold);
+        }
+        .item-name { grid-column: span 2; font-size: 1rem; font-weight: 800; color: var(--vip-dark); border-bottom: 1px solid #f1f1f1; padding-bottom: 5px; }
+        
+        .input-wrap { display: flex; flex-direction: column; background: #f8f9fa; padding: 5px; border-radius: 8px; border: 1px solid #eee; }
+        .input-wrap label { font-size: 0.5rem; font-weight: bold; color: #888; }
+        .input-wrap input { border: none; background: transparent; text-align: center; font-weight: 800; font-size: 1rem; outline: none; width: 100%; }
+        
+        .sale-box { background: #e8f5e9; border-color: #c8e6c9; }
+        .stock-add-box { background: #e3f2fd; border-color: #bbdefb; }
+
+        .res-box { display: flex; flex-direction: column; align-items: center; background: #f1f2f6; border-radius: 8px; padding: 5px; }
+        .res-label { font-size: 0.5rem; font-weight: bold; color: #777; }
+        .res-val { font-weight: 800; font-size: 0.9rem; }
+
+        .tot-amt-box { grid-column: span 2; background: var(--vip-dark); color: var(--vip-gold); padding: 8px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+        footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--vip-dark); padding: 8px; z-index: 1000; }
+        .save-btn { background: var(--vip-gold); color: var(--vip-dark); border: none; width: 100%; padding: 12px; border-radius: 8px; font-weight: 900; }
+        #loader { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 2000; justify-content: center; align-items: center; font-weight: bold; color: var(--vip-blue); }
+    </style>
+</head>
+<body>
+
+<div id="loader">💎 VAULT UPDATING...</div>
+<header><h1>DESCENT BOOK CENTRE</h1></header>
+
+<div class="container">
+    <div class="add-item-card">
+        <input type="text" id="newItemName" placeholder="Item Name & Price (e.g. Register 200)">
+        <input type="number" id="newItemQty" placeholder="Initial Stock">
+        <button class="add-btn" onclick="addNewItemLocally()">+ ADD NEW ITEM</button>
+    </div>
+    
+    <div class="actions-grid">
+        <button class="sec-btn" onclick="fetchData()">🔄 REFRESH DATA</button>
+        <button class="sec-btn" style="color:#e74c3c" onclick="resetTodaySales()">🧹 CLOSE TODAY SALE</button>
+    </div>
+
+    <div id="inventory-list">
+        <p style="text-align:center; padding:20px;">Loading Vault Data...</p>
+    </div>
+</div>
+
+<footer><button class="save-btn" onclick="saveData()">💾 SAVE ALL CHANGES</button></footer>
+
+<script>
+    // Updated Script URL
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbwMYF52FjC0AZIJX_SaEDuVJxzM-26flA5jKBAqbYxH-7mNdAnOOthmwDap9lu9fgCqZQ/exec'; 
+
+    function calc(el) {
+        const row = el.closest('.data-row');
+        const price = parseInt(row.dataset.price) || 0;
+        const qty = parseInt(row.querySelector('.qty-in').value) || 0;
+        const sold = parseInt(row.querySelector('.qty-sold').value) || 0;
+        const today = parseInt(row.querySelector('.today-in').value) || 0;
+        const added = parseInt(row.querySelector('.add-in').value) || 0;
+        
+        row.querySelector('.avail-val').innerText = (qty + added) - (sold + today);
+        row.querySelector('.today-amt-val').innerText = (today * price).toLocaleString();
+        row.querySelector('.total-amt-val').innerText = ((sold + today) * price).toLocaleString();
+    }
+
+    function addNewItemLocally() {
+        const name = document.getElementById('newItemName').value.trim();
+        const qty = parseInt(document.getElementById('newItemQty').value) || 0;
+        if(!name) return alert("Item name is required!");
+        const price = parseInt(name.match(/\d+/) || 0);
+        const list = document.getElementById('inventory-list');
+        list.insertAdjacentHTML('afterbegin', createRowHTML(name, qty, 0, 0, 0, qty, 0, 0, price));
+        document.getElementById('newItemName').value = '';
+        document.getElementById('newItemQty').value = '';
+    }
+
+    function createRowHTML(name, qty, sold, today, addStock, avail, tAmt, totAmt, price) {
+        return `
+            <div class="data-row" data-price="${price}">
+                <div class="item-name">${name}</div>
+                <div class="input-wrap"><label>STOCK IN</label><input type="number" value="${qty}" class="qty-in" oninput="calc(this)"></div>
+                <div class="input-wrap"><label>PREV SOLD</label><input type="number" value="${sold}" class="qty-sold" oninput="calc(this)"></div>
+                <div class="input-wrap sale-box"><label>TODAY SALE</label><input type="number" value="${today}" class="today-in" oninput="calc(this)"></div>
+                <div class="input-wrap stock-add-box"><label>TODAY ADD</label><input type="number" value="${addStock}" class="add-in" oninput="calc(this)"></div>
+                <div class="res-box"><span class="res-label">Available</span><span class="res-val avail-val">${avail}</span></div>
+                <div class="res-box"><span class="res-label">Today Rs</span><span class="res-val today-amt-val">${tAmt}</span></div>
+                <div class="res-box tot-amt-box">
+                    <span class="res-label" style="color:#bdc3c7; font-size:0.6rem">TOTAL EARNED</span>
+                    <span class="res-val">PKR <span class="total-amt-val">${totAmt}</span></span>
+                </div>
+            </div>`;
+    }
+
+    async function fetchData() {
+        const list = document.getElementById('inventory-list');
+        list.innerHTML = '<p style="text-align:center; padding:20px;">⌛ Syncing...</p>';
+        try {
+            const res = await fetch(scriptURL);
+            const data = await res.json();
+            list.innerHTML = '';
+            for (let i = 1; i < data.length; i++) {
+                const [name, qty, sold, today, addStock, avail, tAmt, totAmt] = data[i];
+                if (name) {
+                    const price = parseInt(name.match(/\d+/) || 0);
+                    list.innerHTML += createRowHTML(name, qty, sold, today, addStock, avail, tAmt, totAmt, price);
+                }
+            }
+        } catch (e) { list.innerHTML = '<p style="color:red; text-align:center;">Sync Failed!</p>'; }
+    }
+
+    async function resetTodaySales() {
+        if(!confirm("Close Day? Sales and New Stock will be permanently merged.")) return;
+        document.querySelectorAll('.data-row').forEach(row => {
+            const qtyIn = row.querySelector('.qty-in');
+            const soldIn = row.querySelector('.qty-sold');
+            const todayIn = row.querySelector('.today-in');
+            const addIn = row.querySelector('.add-in');
+
+            qtyIn.value = (parseInt(qtyIn.value) || 0) + (parseInt(addIn.value) || 0); 
+            soldIn.value = (parseInt(soldIn.value) || 0) + (parseInt(todayIn.value) || 0); 
+            todayIn.value = 0;
+            addIn.value = 0;
+            calc(todayIn);
+        });
+        await saveData(true);
+    }
+
+    async function saveData(isAuto = false) {
+        const rows = document.querySelectorAll('.data-row');
+        if (rows.length === 0) return alert("Safety Lock: No items to save!"); 
+
+        document.getElementById('loader').style.display = 'flex';
+        let dataToSave = [["Item Name", "Stock In", "Previous Sold", "Today Sale", "Today Stock Add", "Available", "Today Amount", "Total Amount"]];
+        
+        rows.forEach(row => {
+            dataToSave.push([
+                row.querySelector('.item-name').innerText,
+                parseInt(row.querySelector('.qty-in').value) || 0,
+                parseInt(row.querySelector('.qty-sold').value) || 0,
+                parseInt(row.querySelector('.today-in').value) || 0,
+                parseInt(row.querySelector('.add-in').value) || 0,
+                0, 0, 0
+            ]);
+        });
+
+        try {
+            const response = await fetch(scriptURL, { method: 'POST', body: JSON.stringify(dataToSave) });
+            if(await response.text() === "Success") {
+                if(!isAuto) alert("Vault Successfully Updated!");
+                fetchData();
+            }
+        } catch (e) { alert("Network Error! Please try again."); }
+        finally { document.getElementById('loader').style.display = 'none'; }
+    }
+    window.onload = fetchData;
+</script>
+</body>
+</html>
